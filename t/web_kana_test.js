@@ -92,6 +92,28 @@ if (fs.existsSync(banksPath)) {
     console.log('Webデータfixtureが見つからないためデータ検証はスキップ');
 }
 
+{
+    const pairs = [
+        ['ア', 'ｱ'], ['ガ', 'ｶﾞ'], ['パ', 'ﾊﾟ'], ['ヴ', 'ｳﾞ'], ['ー', 'ｰ'], ['Ａ', 'A'],
+        ...Array.from('銀行🏦 あｶﾞ1\0', ch => [ch, ch]),
+    ];
+    let seed = 2026;
+    function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+    }
+
+    for (let i = 0; i < 256; i++) {
+        const sample = Array.from({ length: Math.floor(random() * 64) },
+            () => pairs[Math.floor(random() * pairs.length)]);
+        const input = sample.map(pair => pair[0]).join('');
+        const expected = sample.map(pair => pair[1]).join('');
+        const output = ZenginKana.toHankaku(input);
+        eq('mixed kana ' + JSON.stringify(input), output, expected);
+        eq('idempotence case ' + i, ZenginKana.toHankaku(output), output);
+    }
+}
+
 if (failures.length) {
     console.error('WEB KANA FAILURES:');
     for (const failure of failures) {
